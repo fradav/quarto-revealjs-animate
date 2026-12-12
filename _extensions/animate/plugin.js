@@ -23,6 +23,9 @@ window.RevealAnimate = window.RevealAnimate || {
 const initAnimate = function(Reveal){
 	var config = Reveal.getConfig().animate || {};
 	var autoplay = config.autoplay;
+	// with "fragments: false" reveal.js never shows fragments;
+	// make all SVG fragments visible at once instead (issue #1)
+	var fragmentsDisabled = Reveal.getConfig().fragments === false;
 
 	var playback = false;
 	var isRecording = false;
@@ -50,17 +53,31 @@ const initAnimate = function(Reveal){
 	}
 
 	function load( element, config, filename, callback ) {
-		var xhr = new XMLHttpRequest(); 
-		xhr.onload = function() { 
-			if (xhr.readyState === 4) { 
+		var xhr = new XMLHttpRequest();
+		xhr.onload = function() {
+			if ( (xhr.status >= 200 && xhr.status < 300) || (xhr.status === 0 && xhr.responseText.trim() !== "") ) {
 				callback( element, config, xhr.responseText );
-			} 
-			else { 
-				callback( "Failed to get file. ReadyState: " + xhr.readyState + ", Status: " + xhr.status );
 			}
-		}; 
-		xhr.open( 'GET', filename, true ); 
+			else {
+				loadFailed( element, filename, "HTTP status " + xhr.status );
+			}
+		};
+		xhr.onerror = function() {
+			loadFailed( element, filename, "network error (e.g. a CORS restriction when the HTML is opened via file://)" );
+		};
+		xhr.open( 'GET', filename, true );
 		xhr.send();
+	}
+
+	// The SVG could not be fetched: display it as a plain image so that at
+	// least the figure stays visible (issue #3).
+	function loadFailed( element, filename, reason ) {
+		console.error(
+			"RevealAnimate: could not load '" + filename + "' (" + reason + "). " +
+			"The SVG is displayed as a static image without animation. " +
+			"To enable the animations, serve the presentation over HTTP (e.g. `quarto preview`)."
+		);
+		element.innerHTML = '<img src="' + filename + '" alt="' + filename + '">';
 	}
 
 	function parseComments( element ) {
@@ -101,12 +118,20 @@ const initAnimate = function(Reveal){
 		if ( !config ) return;
 
 		container.svg = getAnimatedSVG( container );
+		if ( !container.svg ) {
+			console.warn("RevealAnimate: no SVG element found in animation container; skipping setup.");
+			return;
+		}
 
 		// pre-animation setup
 		var setup = config.setup;
 		if ( setup ) {
 			for (var i = 0; i < setup.length; i++ ){
 				try {
+					if ( !setup[i].modifier ) {
+						console.warn("RevealAnimate: setup step has no 'modifier'. Check that 'element', 'modifier' and 'parameters' are keys of the same list item: " + JSON.stringify(setup[i]));
+						continue;
+					}
 					if (setup[i].modifier.indexOf("function") === 0) {
 						// we can only pass a function as string in JSON ==> doing a real function
 						eval("var jsFunc = " + setup[i].modifier);
@@ -170,6 +195,10 @@ console.warn("Cannot find element to set up with selector: " + setup[i].element 
 				for (var i = 0; i < animations[fragment].length; i++ ){
 					try {
 						// add each animation step
+						if ( !animations[fragment][i].modifier ) {
+							console.warn("RevealAnimate: animation step has no 'modifier'. Check that 'element', 'modifier' and 'parameters' are keys of the same list item: " + JSON.stringify(animations[fragment][i]));
+							continue;
+						}
 						var elements = container.svg.find(animations[fragment][i].element);
 //console.log("element(" + animations[fragment][i].element + ")." + animations[fragment][i].modifier + "(" + animations[fragment][i].parameters + ")");
 						if ( !elements.length ) {
@@ -198,6 +227,15 @@ console.warn("Cannot find element to set up with selector: " + setup[i].element 
 			container.animation.stop();
 //console.warn(container.animation.schedule());
 // console.warn("Schedule", container.animationSchedule);
+		}
+
+		// with "fragments: false" reveal.js never shows its fragments,
+		// so reveal all of them right away (issue #1)
+		if ( fragmentsDisabled ) {
+			var fragNodes = container.svg.node.querySelectorAll("[data-fragment-index], .fragment");
+			for (var k = 0; k < fragNodes.length; k++ ) {
+				fragNodes[k].classList.add("visible");
+			}
 		}
 
 		// setup current slide
@@ -259,6 +297,10 @@ console.warn("Cannot find element to set up with selector: " + setup[i].element 
 	}
 
 	function autoPause() {
+
+		// with "fragments: false" no fragment events will ever fire,
+		// so the animation must not pause between fragments (issue #1)
+		if ( fragmentsDisabled ) return;
 
 		if ( timer ) { clearTimeout( timer ); timer = null; }
 		var fragment = Reveal.getIndices().f + 1 || 0; // in reveal.js fragments start with index 0, here with index 1

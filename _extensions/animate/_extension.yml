@@ -1,6 +1,6 @@
 title: Animate
 author:  François-David Collin
-version: 0.2.0
+version: 0.3.0
 quarto-required: ">=1.2.198"
 contributes:
   revealjs-plugins:
