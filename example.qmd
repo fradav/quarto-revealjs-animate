@@ -956,3 +956,31 @@ animation:
       parameters: [ 1 ]
   - []
 ```
+
+
+## Moving elements
+
+```yaml { .animate src="images/moving_tile.svg"}
+setup:
+  # reveal.js shows the tile as the first fragment (first click)
+  - element: "#detection-tile"
+    modifier: attr
+    parameters:
+      - class: fragment
+        data-fragment-index: "0"
+animation:
+  # fragment 0 (click 1): the tile appears where it is
+  - []
+  # fragment 1 (click 2): move the tile one step to the right
+  - 
+    - element: "#detection-tile"
+      modifier: translate
+      duration: 600
+      parameters: [ 160, 0 ]
+  # fragment 2 (click 3): move it one step further
+  - 
+    - element: "#detection-tile"
+      modifier: translate
+      duration: 600
+      parameters: [ 160, 0 ]
+```
