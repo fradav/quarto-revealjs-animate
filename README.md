@@ -53,11 +53,32 @@ For animation items the parameters  `duration`, `delay`, and `when` for the [`an
 
 If a slide has fragments, the `animation` object can be provided as an array of an array. The first item of the array is an array of animations applied to the main slide, the following items are arrays of animations applied to the fragments.
 
+When the revealjs option `fragments` is set to `false`, all SVG fragments are made visible at once, which is convenient while developing slides.
+
 The animate plugin is designed to work with the [`audio-slideshow` plugin](https://github.com/rajgoel/reveal.js-plugins/tree/master/audio-slideshow) such that the timeline of the audio is synched with the timeline of the animation and that the animation is controlled with the audio controls. Alternatively, the animations can be controlled via the functions `play()`, `pause()`, and `seek(timstamp)`.
+
+### Output formats other than revealjs
+
+The animation only runs in `revealjs` presentations, where the plugin scripts are loaded. When a
+`.animate` code block is rendered to another format (HTML website, PDF, …), it is degraded to a
+static image of the referenced SVG:
+
+````markdown
+![My custom caption](drawing.svg){.my-custom-class}
+````
+
+The optional `caption` attribute provides the image caption, and classes on the code block other
+than `yaml` and `animate` are kept on the image.
 
 ## Examples
 
-The [demo](https://rajgoel.github.io/reveal.js-demos/animate-demo.html) includes various animations showcasing different ways of using the plugin. Please have a look at the the [source code](https://github.com/rajgoel/reveal.js-demos/blob/master/animate-demo.html).
+The demo of the original reveal.js plugin has moved: its source is now
+[animate/slides.md](https://github.com/rajgoel/reveal.js-demos/blob/master/animate/slides.md) in the
+[reveal.js-demos repository](https://github.com/rajgoel/reveal.js-demos/tree/master/animate), and the
+plugin itself lives in
+[reveal.js-plugins/animate](https://github.com/rajgoel/reveal.js-plugins/tree/master/animate).
+The [Quarto demo](https://fradav.github.io/quarto-revealjs-animate/example.html) above showcases
+the same examples ported to Quarto.
 
 ### Example: Heartbeat
 
@@ -265,7 +286,60 @@ animation:
 ```
 `````
 
+### Example: Moving elements across fragments
+
+The following example shows a detection tile (a group made of a rectangle and a label) and moves it
+one step to the right on every click after it appears. Note that `element`, `modifier` and
+`parameters` must be keys of the *same* list item — writing them as three separate list items is a
+common YAML indentation mistake that leads to a `animation step has no 'modifier'` warning in the
+browser console.
+
+`````markdown
+```yaml { .animate src="images/moving_tile.svg"}
+setup:
+  # reveal.js shows the tile as the first fragment (first click)
+  - element: "#detection-tile"
+    modifier: attr
+    parameters:
+      - class: fragment
+        data-fragment-index: "0"
+animation:
+  # slide shown: nothing to do
+  - []
+  # fragment 0 (click 1): the tile appears where it is
+  - []
+  # fragment 1 (click 2): move the tile one step to the right
+  -
+    - element: "#detection-tile"
+      modifier: translate
+      parameters: [ 160, 0 ]
+      duration: 600
+  # fragment 2 (click 3): move it one step further
+  -
+    - element: "#detection-tile"
+      modifier: translate
+      parameters: [ 160, 0 ]
+      duration: 600
+```
+`````
+
+To move a `<g>` group so that all of its children move together (the rectangle *and* the label),
+use `modifier: translate`, which applies a relative translation. For single shapes such as a plain
+`<rect>`, the `move`, `x`, `y` or `attr` modifiers (with an `x` / `y` parameter) also work.
+
 Full source code for the example is available at [example.qmd](https://github.com/fradav/quarto-revealjs-animate/blob/main/example.qmd).
+
+## Troubleshooting
+
+### No SVG appears when the HTML is opened directly from disk
+
+The plugin loads the SVG file with `XMLHttpRequest` at runtime. When the presentation HTML is
+opened from disk (a `file://` URL), browsers block such requests, so the SVG cannot be displayed
+or animated. The plugin then falls back to a static `<img>` of the SVG and logs an explanation in
+the browser console. To get the animations working, serve the presentation over HTTP instead:
+
+- `quarto preview example.qmd` (recommended, uses a local web server)
+- any static web server pointed at the output directory
 
 
 

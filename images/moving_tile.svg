@@ -1,0 +1,12 @@
+<svg width="640" height="360" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">
+  <!-- Example for https://github.com/fradav/quarto-revealjs-animate/issues/6 -->
+
+  <!-- Background -->
+  <rect width="640" height="360" fill="#cceeff"/>
+
+  <!-- Detection Tile -->
+  <g id="detection-tile">
+    <rect x="0" y="110" width="160" height="140" fill="red" fill-opacity="0.25" stroke="red" stroke-width="3"/>
+    <text x="10" y="135" font-size="16" fill="red" font-family="Arial">Tile for Detection</text>
+  </g>
+</svg>
