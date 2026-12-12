@@ -2,3 +2,6 @@ example.html
 example_files/
 
 /.luarc.json
+
+/.quarto/
+**/*.quarto_ipynb
