@@ -57,6 +57,18 @@ When the revealjs option `fragments` is set to `false`, all SVG fragments are ma
 
 The animate plugin is designed to work with the [`audio-slideshow` plugin](https://github.com/rajgoel/reveal.js-plugins/tree/master/audio-slideshow) such that the timeline of the audio is synched with the timeline of the animation and that the animation is controlled with the audio controls. Alternatively, the animations can be controlled via the functions `play()`, `pause()`, and `seek(timstamp)`.
 
+### SVG assets in output directories
+
+The SVG files are referenced from YAML inside `.animate` code blocks, which Quarto's resource
+detection does not scan. When rendering to an output directory (`quarto render --output-dir ...`,
+published sites, PDF pipelines, …), list them in the document's front matter so they are copied
+next to the presentation:
+
+```yaml
+resources:
+  - images/**
+```
+
 ### Output formats other than revealjs
 
 The animation only runs in `revealjs` presentations, where the plugin scripts are loaded. When a

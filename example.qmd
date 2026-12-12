@@ -12,6 +12,8 @@ revealjs-plugins:
   - animate
 filters: 
   - animate
+resources:
+  - images/**
 ---
 
 ## Animated Heart

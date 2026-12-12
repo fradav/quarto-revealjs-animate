@@ -32,6 +32,19 @@ jobs:
       - name: Render demo
         run: quarto render example.qmd --output-dir _site
 
+      - name: Check referenced animation assets exist in output
+        # The SVGs come from the `resources` metadata in example.qmd; fail
+        # loudly if a referenced asset ever stops being copied.
+        run: |
+          missing=0
+          for src in $(grep -o 'data-src="[^"]*"' _site/example.html | sed 's/data-src="//; s/"$//' | sort -u); do
+            if [ ! -f "_site/$src" ]; then
+              echo "Referenced asset missing from output: $src"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
